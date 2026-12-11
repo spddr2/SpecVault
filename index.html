@@ -1,0 +1,2732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpecVault — Automotive Wishlist, Price Tracker & Spec Battle</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f4f6f9;
+      color: #0f172a;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    input[type='range'] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type='range']::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 999px;
+      background: #cbd5e1;
+    }
+    input[type='range']::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #0284c7;
+      border: 2px solid #ffffff;
+      margin-top: -5.5px;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type='range']::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #0369a1;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #eef2f6;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    .surface-card {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+    }
+    .surface-card:hover {
+      border-color: #cbd5e1;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#f4f6f9] text-slate-900 antialiased selection:bg-sky-200 selection:text-sky-950">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold tracking-tight text-slate-900">SpecVault</h1>
+            <span id="sync-status-badge" class="px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider rounded bg-slate-100 text-slate-600 border border-slate-200">
+              Local Mode
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block">Wishlist, Price Tracker &amp; Spec Comparison</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          id="btn-open-quiz"
+          type="button"
+          class="px-3 py-2 rounded-lg text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 transition flex items-center gap-1.5"
+        >
+          <svg class="w-3.5 h-3.5 text-sky-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+          </svg>
+          <span>Perfect Car Quiz</span>
+        </button>
+
+        <button
+          id="btn-open-account"
+          type="button"
+          class="px-3 py-2 rounded-lg text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition flex items-center gap-1.5"
+        >
+          <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+          <span id="account-btn-label">Sign In</span>
+        </button>
+
+        <button
+          id="btn-reset-defaults"
+          type="button"
+          title="Reset wishlist to default contenders"
+          class="px-3 py-2 rounded-lg text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition flex items-center gap-1.5"
+        >
+          <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden md:inline">Reset</span>
+        </button>
+
+        <button
+          id="btn-open-add"
+          type="button"
+          class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 transition flex items-center gap-1.5"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Add Car</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 space-y-5">
+
+    <!-- Budget & Summary Strip -->
+    <section class="surface-card rounded-xl p-4 sm:p-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+        <div class="lg:col-span-6 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="budget-slider" class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Budget Ceiling
+            </label>
+            <div class="flex items-center gap-2">
+              <div class="relative">
+                <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 font-mono text-sm">$</span>
+                <input
+                  id="budget-input"
+                  type="number"
+                  step="500"
+                  min="5000"
+                  max="150000"
+                  value="30000"
+                  class="w-28 pl-6 pr-2.5 py-1 rounded-lg bg-slate-50 border border-slate-300 font-mono text-sm font-semibold text-slate-900 focus:outline-none focus:border-sky-600"
+                />
+              </div>
+              <div class="hidden sm:flex items-center gap-1">
+                <button type="button" data-budget-preset="25000" class="budget-preset px-2 py-1 rounded-md text-[11px] font-mono bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">$25k</button>
+                <button type="button" data-budget-preset="30000" class="budget-preset px-2 py-1 rounded-md text-[11px] font-mono bg-sky-50 text-sky-700 border border-sky-200 transition">$30k</button>
+                <button type="button" data-budget-preset="35000" class="budget-preset px-2 py-1 rounded-md text-[11px] font-mono bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">$35k</button>
+              </div>
+            </div>
+          </div>
+          <input
+            id="budget-slider"
+            type="range"
+            min="15000"
+            max="50000"
+            step="500"
+            value="30000"
+            class="w-full"
+          />
+          <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
+            <span>$15,000</span>
+            <span>$30,000</span>
+            <span>$50,000</span>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 lg:pt-0 lg:border-l lg:border-slate-200 lg:pl-5">
+          <div class="col-span-2 sm:col-span-1 bg-slate-50 border border-slate-200 rounded-lg p-3 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-medium text-slate-700">Est. OTD</span>
+              <button
+                id="toggle-otd"
+                type="button"
+                role="switch"
+                aria-checked="true"
+                class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-sky-600 transition-colors duration-150 ease-in-out focus:outline-none"
+              >
+                <span id="toggle-otd-knob" class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition duration-150 ease-in-out translate-x-4"></span>
+              </button>
+            </div>
+            <p id="otd-caption" class="text-[11px] text-slate-500 mt-1.5 font-mono">+6.25% tax &amp; $450 fees</p>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+            <span class="text-[11px] text-slate-500 block">In Budget</span>
+            <div class="mt-1 flex items-baseline gap-1.5">
+              <span id="stat-under-budget" class="text-xl font-bold font-mono text-emerald-600">0</span>
+              <span id="stat-total-cars" class="text-xs font-mono text-slate-400">/ 0</span>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+            <span class="text-[11px] text-slate-500 block">Quickest In Cap</span>
+            <div id="stat-fastest-car" class="mt-1 text-xs font-semibold text-slate-800 truncate">—</div>
+            <div id="stat-fastest-time" class="text-[11px] font-mono text-slate-500">—</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Single-Row Filter & Sort Toolbar -->
+    <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="relative w-full sm:w-56">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+          </svg>
+          <input
+            id="search-input"
+            type="text"
+            placeholder="Search make, model, trim..."
+            class="w-full pl-9 pr-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-sky-600"
+          />
+        </div>
+
+        <div class="inline-flex rounded-lg bg-white p-0.5 border border-slate-300" id="fuel-filter-group">
+          <button type="button" data-fuel="ALL" class="fuel-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-white">All</button>
+          <button type="button" data-fuel="EV" class="fuel-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">EV</button>
+          <button type="button" data-fuel="Gas" class="fuel-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">Gas</button>
+          <button type="button" data-fuel="Hybrid" class="fuel-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">Hybrid</button>
+        </div>
+
+        <select
+          id="drivetrain-filter"
+          class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-medium text-slate-800 focus:outline-none focus:border-sky-600"
+        >
+          <option value="ALL">All Drivetrains</option>
+          <option value="AWD">AWD / SH-AWD</option>
+          <option value="RWD">RWD</option>
+          <option value="FWD">FWD</option>
+        </select>
+
+        <button
+          id="btn-under-budget-only"
+          type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:border-slate-400 transition flex items-center gap-1.5"
+        >
+          <span id="under-budget-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+          <span>In Budget Only</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 self-start lg:self-auto">
+        <label for="sort-select" class="text-xs text-slate-500 whitespace-nowrap">Sort:</label>
+        <select
+          id="sort-select"
+          class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-sky-600"
+        >
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+          <option value="hp-desc">Horsepower: High to Low</option>
+          <option value="zero60-asc">0–60 mph: Fastest</option>
+          <option value="mileage-asc">Mileage: Low to High</option>
+          <option value="year-desc">Year: Newest</option>
+          <option value="value-desc">HP per $1k</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Wishlist Cards Grid -->
+    <section id="cars-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></section>
+
+    <!-- Empty State -->
+    <div id="empty-state" class="hidden surface-card rounded-xl p-10 text-center space-y-3">
+      <h3 class="text-sm font-semibold text-slate-900">No cars match these filters</h3>
+      <p class="text-xs text-slate-500 max-w-md mx-auto">Adjust your budget ceiling, turn off "In Budget Only", or reset your search filters.</p>
+      <button id="btn-clear-filters" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200 transition">
+        Clear Filters
+      </button>
+    </div>
+  </main>
+
+  <!-- Floating Spec Comparison Bar -->
+  <div id="compare-bar" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-2xl hidden">
+    <div class="rounded-xl bg-white/95 backdrop-blur-md border border-slate-300 shadow-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-xs font-semibold text-slate-700">
+          Compare (<span id="compare-count">0</span>/3)
+        </span>
+        <div id="compare-pills" class="flex items-center gap-1.5 flex-wrap"></div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-clear-compare" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 transition">
+          Clear
+        </button>
+        <button id="btn-open-compare" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 transition disabled:opacity-40">
+          Compare
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Car Modal -->
+  <div id="car-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-4 overflow-y-auto">
+    <div class="w-full max-w-2xl rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden my-auto">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <h2 id="car-modal-title" class="text-sm font-bold text-slate-900">Add Car to Wishlist</h2>
+        <button type="button" class="close-modal text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="catalog-lookup-section" class="px-5 pt-3.5 pb-3 bg-slate-50 border-b border-slate-200 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <label for="catalog-search-input" class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+            Search Any Car (AI Lookup + Catalog)
+          </label>
+          <span class="text-[11px] text-slate-500">Type any car &amp; click AI Lookup</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <input
+            id="catalog-search-input"
+            type="text"
+            placeholder="Type any car (e.g., 2021 Porsche Macan S, 2022 Audi S4, 2020 Mustang GT)..."
+            class="flex-1 px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-sky-600"
+          />
+          <button
+            id="btn-ai-car-lookup"
+            type="button"
+            class="px-3 py-2 rounded-lg text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 transition shrink-0 flex items-center gap-1.5"
+          >
+            <span>AI Lookup</span>
+          </button>
+        </div>
+        <div id="ai-lookup-status" class="hidden text-[11px] text-slate-600"></div>
+        <div id="catalog-results" class="max-h-40 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1"></div>
+      </div>
+
+      <form id="car-form" class="p-5 space-y-4">
+        <input type="hidden" id="form-car-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Year *</label>
+            <input id="form-year" type="number" min="1990" max="2028" required placeholder="2023" class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900 font-mono focus:outline-none focus:border-sky-600" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Make *</label>
+            <input id="form-make" type="text" required placeholder="Tesla" class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-sky-600" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Model *</label>
+            <input id="form-model" type="text" required placeholder="Model 3" class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-sky-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Trim *</label>
+            <input id="form-trim" type="text" required placeholder="Long Range AWD" class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-sky-600" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Short Label (Optional)</label>
+            <input id="form-tag" type="text" placeholder="Daily / AWD / Sleeper" class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-sky-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Listing Price ($) *</label>
+            <input id="form-price" type="number" min="1000" step="100" required placeholder="25800" class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900 font-mono focus:outline-none focus:border-sky-600" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Target Price ($)</label>
+            <input id="form-target-price" type="number" min="1000" step="100" placeholder="24500" class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900 font-mono focus:outline-none focus:border-sky-600" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Horsepower *</label>
+            <input id="form-hp" type="number" min="50" max="2000" required placeholder="394" class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900 font-mono focus:outline-none focus:border-sky-600" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">0–60 mph (sec) *</label>
+            <input id="form-zero60" type="number" min="1.5" max="20" step="0.1" required placeholder="4.2" class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900 font-mono focus:outline-none focus:border-sky-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Powertrain *</label>
+            <select id="form-fuel" class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-sky-600">
+              <option value="EV">EV</option>
+              <option value="Gas">Gas</option>
+              <option value="Hybrid">Hybrid</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Drivetrain *</label>
+            <select id="form-drivetrain" class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-sky-600">
+              <option value="AWD">AWD</option>
+              <option value="SH-AWD">SH-AWD</option>
+              <option value="RWD">RWD</option>
+              <option value="FWD">FWD</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Mileage *</label>
+            <input id="form-mileage" type="number" min="0" step="500" required placeholder="32000" class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900 font-mono focus:outline-none focus:border-sky-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Listing URL (Optional)</label>
+            <input id="form-url" type="url" placeholder="https://..." class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-sky-600" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Notes</label>
+            <input id="form-notes" type="text" placeholder="AMD Ryzen, color, spec details..." class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-sky-600" />
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-200">
+          <button type="button" class="close-modal px-4 py-2 rounded-lg text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+            Cancel
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 transition">
+            Save Car
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Price History & Log Modal -->
+  <div id="price-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-[2px] p-4 overflow-y-auto">
+    <div class="w-full max-w-md rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden my-auto">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Price History</h2>
+          <p id="price-modal-subtitle" class="text-xs text-slate-500 mt-0.5">2023 Tesla Model 3 Long Range AWD</p>
+        </div>
+        <button type="button" class="close-modal text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="rounded-lg bg-slate-50 border border-slate-200 p-4">
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="text-slate-500">Price Trend</span>
+            <span id="price-modal-delta" class="font-mono font-semibold text-emerald-600">-$1,000</span>
+          </div>
+          <div id="price-modal-chart" class="h-24 w-full"></div>
+        </div>
+
+        <form id="price-log-form" class="space-y-3">
+          <input type="hidden" id="price-log-car-id" />
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">New Price ($)</label>
+              <input id="price-log-value" type="number" min="1000" step="50" required class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm font-mono text-slate-900 focus:outline-none focus:border-sky-600" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Target Price ($)</label>
+              <input id="price-log-target" type="number" min="1000" step="50" class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm font-mono text-slate-900 focus:outline-none focus:border-sky-600" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 uppercase mb-1">Note</label>
+            <input id="price-log-note" type="text" placeholder="Dealer price drop, listing link..." class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-sky-600" />
+          </div>
+          <button type="submit" class="w-full py-2 rounded-lg text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 transition">
+            Log Price
+          </button>
+        </form>
+
+        <div>
+          <h3 class="text-[11px] font-medium uppercase tracking-wider text-slate-500 mb-2">History</h3>
+          <div id="price-history-list" class="max-h-40 overflow-y-auto space-y-1.5 pr-1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Side-by-Side Spec Comparison Modal -->
+  <div id="compare-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4 overflow-y-auto">
+    <div class="w-full max-w-5xl rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden my-auto">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 text-xs font-mono font-semibold">VS</span>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">Spec Comparison</h2>
+        </div>
+        <button type="button" class="close-modal text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="compare-content" class="p-5 overflow-x-auto"></div>
+    </div>
+  </div>
+
+  <!-- Perfect Car Quiz Modal -->
+  <div id="quiz-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4 overflow-y-auto">
+    <div class="w-full max-w-2xl rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden my-auto">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-mono font-semibold uppercase">Matchmaker</span>
+            <h2 class="text-sm font-bold text-slate-900">Perfect Car Quiz</h2>
+          </div>
+          <p id="quiz-subtitle" class="text-xs text-slate-500 mt-0.5">Answer 8 quick questions to build a tailored shortlist</p>
+        </div>
+        <button type="button" class="close-modal text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Quiz Steps View -->
+      <div id="quiz-steps-view" class="p-5 space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <span id="quiz-step-label" class="text-[11px] font-mono font-semibold uppercase tracking-wider text-slate-500">Question 1 of 8</span>
+          <div class="flex items-center gap-1" id="quiz-progress-dots"></div>
+        </div>
+
+        <div class="space-y-1">
+          <h3 id="quiz-question-title" class="text-base font-bold text-slate-900"></h3>
+          <p id="quiz-question-hint" class="text-xs text-slate-500"></p>
+        </div>
+
+        <div id="quiz-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-between gap-2">
+          <button
+            id="btn-quiz-back"
+            type="button"
+            class="px-3.5 py-2 rounded-lg text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition disabled:opacity-40"
+          >
+            Back
+          </button>
+          <button
+            id="btn-quiz-next"
+            type="button"
+            class="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 transition"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+
+      <!-- Quiz Results View -->
+      <div id="quiz-results-view" class="hidden p-5 space-y-4">
+        <div id="quiz-loading" class="py-10 text-center space-y-2.5">
+          <div class="inline-block w-6 h-6 border-2 border-sky-600 border-t-transparent rounded-full animate-spin"></div>
+          <p class="text-xs font-medium text-slate-700">Finding the best used cars for your budget, vibe, and daily setup...</p>
+        </div>
+
+        <div id="quiz-recommendations-container" class="hidden space-y-4">
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-semibold text-slate-900">Your Custom Shortlist</div>
+              <div id="quiz-summary-tags" class="text-[11px] text-slate-500 mt-0.5"></div>
+            </div>
+            <button
+              id="btn-quiz-retake"
+              type="button"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 transition"
+            >
+              Retake Quiz
+            </button>
+          </div>
+
+          <div id="quiz-results-list" class="space-y-2.5 max-h-[52vh] overflow-y-auto pr-1"></div>
+
+          <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <button
+              id="btn-quiz-add-all"
+              type="button"
+              class="px-3.5 py-2 rounded-lg text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 transition"
+            >
+              + Add All to Wishlist
+            </button>
+            <button
+              id="btn-quiz-replace-list"
+              type="button"
+              class="px-4 py-2 rounded-lg text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 transition"
+            >
+              Replace Wishlist &amp; Set Budget
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account / Cloud Sync Modal -->
+  <div id="account-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4 overflow-y-auto">
+    <div class="w-full max-w-md rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden my-auto">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Account &amp; Cross-Device Sync</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Save your wishlist, budget, and price logs across devices</p>
+        </div>
+        <button type="button" class="close-modal text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div id="account-signed-out-view" class="space-y-3">
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Enter a handle or email tag to connect your SpecVault profile to cloud sync. Signing into the same profile on another device loads your saved cars and budget.
+          </p>
+          <form id="account-login-form" class="space-y-3">
+            <div>
+              <label for="account-handle-input" class="block text-[11px] font-medium text-slate-500 uppercase mb-1">
+                Profile Handle or Email
+              </label>
+              <input
+                id="account-handle-input"
+                type="text"
+                required
+                placeholder="e.g., jayden.garage or name@example.com"
+                class="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-sky-600"
+              />
+            </div>
+            <button type="submit" class="w-full py-2 rounded-lg text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 transition">
+              Sign In &amp; Sync Wishlist
+            </button>
+          </form>
+        </div>
+
+        <div id="account-signed-in-view" class="hidden space-y-3.5">
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+            <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Signed In As</div>
+            <div id="account-active-handle" class="text-sm font-bold text-slate-900"></div>
+            <div id="account-active-uid" class="text-[11px] font-mono text-slate-500 break-all"></div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button
+              id="btn-force-cloud-save"
+              type="button"
+              class="flex-1 py-2 px-3 rounded-lg text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 transition"
+            >
+              Sync Now
+            </button>
+            <button
+              id="btn-sign-out"
+              type="button"
+              class="py-2 px-3 rounded-lg text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition"
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    // =========================================================================
+    // 1. DEFAULT GARAGE & QUICK CAR CATALOG
+    // =========================================================================
+    const STORAGE_KEY = 'specvault_light_v2_1_state';
+    const PROFILE_KEY = 'specvault_active_profile';
+
+    const DEFAULT_CARS = [
+      {
+        id: 'm3-lr-2023',
+        year: 2023,
+        make: 'Tesla',
+        model: 'Model 3',
+        trim: 'Long Range AWD',
+        price: 25800,
+        targetPrice: 24500,
+        hp: 394,
+        zeroToSixty: 4.2,
+        fuel: 'EV',
+        drivetrain: 'AWD',
+        mileage: 32000,
+        tag: 'AWD + Solar',
+        notes: 'AMD Ryzen chip, dual motor AWD, ~310+ mi range, $0 home solar charging.',
+        url: '',
+        priceHistory: [
+          { date: '2026-11-01', price: 26800, note: 'Initial listing tracked' },
+          { date: '2026-11-18', price: 26200, note: 'Price drop' },
+          { date: '2026-12-04', price: 25800, note: 'Current listing price' }
+        ]
+      },
+      {
+        id: 'm3-perf-2023',
+        year: 2023,
+        make: 'Tesla',
+        model: 'Model 3',
+        trim: 'Performance',
+        price: 27900,
+        targetPrice: 26500,
+        hp: 455,
+        zeroToSixty: 3.1,
+        fuel: 'EV',
+        drivetrain: 'AWD',
+        mileage: 36000,
+        tag: 'Fastest',
+        notes: '20-inch wheels, red calipers, carbon spoiler, 3.1s 0-60.',
+        url: '',
+        priceHistory: [
+          { date: '2026-11-02', price: 28900, note: 'Initial listing tracked' },
+          { date: '2026-11-29', price: 27900, note: 'Price cut' }
+        ]
+      },
+      {
+        id: 'm3-rwd-2023',
+        year: 2023,
+        make: 'Tesla',
+        model: 'Model 3',
+        trim: 'RWD (LFP)',
+        price: 22400,
+        targetPrice: 21500,
+        hp: 271,
+        zeroToSixty: 5.8,
+        fuel: 'EV',
+        drivetrain: 'RWD',
+        mileage: 24000,
+        tag: 'Low Miles',
+        notes: 'LFP battery can charge to 100% daily, lowest insurance/price.',
+        url: '',
+        priceHistory: [
+          { date: '2026-11-10', price: 23000, note: 'Initial listing tracked' },
+          { date: '2026-12-01', price: 22400, note: 'Markdown' }
+        ]
+      },
+      {
+        id: 'g70-20t-2022',
+        year: 2022,
+        make: 'Genesis',
+        model: 'G70',
+        trim: '2.0T Sport Prestige',
+        price: 24600,
+        targetPrice: 23500,
+        hp: 252,
+        zeroToSixty: 5.9,
+        fuel: 'Gas',
+        drivetrain: 'RWD',
+        mileage: 29500,
+        tag: 'Plush Cabin',
+        notes: 'Quilted leather, Lexicon audio, split LED lights, upscale interior.',
+        url: '',
+        priceHistory: [
+          { date: '2026-10-28', price: 25200, note: 'Initial listing tracked' },
+          { date: '2026-11-22', price: 24600, note: 'Price adjustment' }
+        ]
+      },
+      {
+        id: 'tlx-aspec-2022',
+        year: 2022,
+        make: 'Acura',
+        model: 'TLX',
+        trim: 'A-Spec SH-AWD',
+        price: 26200,
+        targetPrice: 25000,
+        hp: 272,
+        zeroToSixty: 5.8,
+        fuel: 'Gas',
+        drivetrain: 'SH-AWD',
+        mileage: 34000,
+        tag: 'Sharp Look',
+        notes: 'Jewel Eye LEDs, ELS Studio 3D audio, sporty stance.',
+        url: '',
+        priceHistory: [
+          { date: '2026-11-05', price: 26800, note: 'Initial listing tracked' },
+          { date: '2026-11-27', price: 26200, note: 'Dealer drop' }
+        ]
+      },
+      {
+        id: 'accord-20t-2021',
+        year: 2021,
+        make: 'Honda',
+        model: 'Accord',
+        trim: 'Touring 2.0T',
+        price: 23500,
+        targetPrice: 22500,
+        hp: 252,
+        zeroToSixty: 5.5,
+        fuel: 'Gas',
+        drivetrain: 'FWD',
+        mileage: 38000,
+        tag: 'Sleeper',
+        notes: '2.0T detuned Type R motor, adaptive dampers, roomy back seat.',
+        url: '',
+        priceHistory: [
+          { date: '2026-10-18', price: 24100, note: 'Initial listing tracked' },
+          { date: '2026-11-20', price: 23500, note: 'Price cut' }
+        ]
+      }
+    ];
+
+    const CAR_CATALOG = [
+      { year: 2024, make: 'Tesla', model: 'Model 3', trim: 'Long Range RWD (Highland)', price: 29800, targetPrice: 28500, hp: 279, zeroToSixty: 4.9, fuel: 'EV', drivetrain: 'RWD', mileage: 18000, tag: 'Highland', notes: 'Refreshed Highland styling, ventilated seats, rear screen.' },
+      { year: 2023, make: 'Genesis', model: 'G70', trim: '3.3T Sport Prestige', price: 29500, targetPrice: 28000, hp: 365, zeroToSixty: 4.5, fuel: 'Gas', drivetrain: 'AWD', mileage: 27000, tag: 'Twin-Turbo V6', notes: '365-hp twin-turbo V6, Brembo brakes, Nappa leather.' },
+      { year: 2022, make: 'BMW', model: '330i', trim: 'M Sport xDrive', price: 27900, targetPrice: 26500, hp: 255, zeroToSixty: 5.3, fuel: 'Gas', drivetrain: 'AWD', mileage: 31000, tag: 'M Sport', notes: 'Sharp handling, clean interior, strong badge presence.' },
+      { year: 2022, make: 'Audi', model: 'A4', trim: '45 TFSI S line quattro', price: 25900, targetPrice: 24500, hp: 261, zeroToSixty: 5.2, fuel: 'Gas', drivetrain: 'AWD', mileage: 33000, tag: 'quattro', notes: 'Quattro AWD, virtual cockpit, refined daily ride.' },
+      { year: 2022, make: 'Polestar', model: '2', trim: 'Long Range Dual Motor', price: 23800, targetPrice: 22500, hp: 408, zeroToSixty: 4.5, fuel: 'EV', drivetrain: 'AWD', mileage: 26000, tag: 'Fastback EV', notes: '408 hp dual-motor EV with minimalist fastback styling.' },
+      { year: 2022, make: 'Mazda', model: 'Mazda3', trim: '2.5 Turbo Premium Plus', price: 24200, targetPrice: 23000, hp: 250, zeroToSixty: 5.6, fuel: 'Gas', drivetrain: 'AWD', mileage: 25000, tag: 'Upscale', notes: 'Upscale cabin for the money, turbo torque, AWD.' },
+      { year: 2022, make: 'Lexus', model: 'IS 350', trim: 'F SPORT', price: 31500, targetPrice: 29500, hp: 311, zeroToSixty: 5.6, fuel: 'Gas', drivetrain: 'RWD', mileage: 29000, tag: 'Reliable V6', notes: 'Aggressive F SPORT grille, V6 reliability, sporty chassis.' },
+      { year: 2021, make: 'Honda', model: 'Accord', trim: 'Hybrid Touring', price: 22800, targetPrice: 21500, hp: 212, zeroToSixty: 6.7, fuel: 'Hybrid', drivetrain: 'FWD', mileage: 35000, tag: 'High MPG', notes: '~44 MPG combined, quiet cabin, spacious rear seats.' }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE, LOCAL STORAGE & CLOUD SYNC
+    // =========================================================================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'specvault-default';
+    let db = null;
+    let auth = null;
+    let authUser = null;
+    let activeProfileHandle = '';
+    let unsubscribeCloud = null;
+    let isApplyingRemoteSnapshot = false;
+
+    let state = {
+      budget: 30000,
+      includeOTD: true,
+      taxRate: 0.0625,
+      docFees: 450,
+      search: '',
+      fuelFilter: 'ALL',
+      drivetrainFilter: 'ALL',
+      underBudgetOnly: false,
+      sortBy: 'price-asc',
+      compareIds: [],
+      cars: []
+    };
+
+    function sanitizeProfileKey(handle) {
+      return String(handle || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9._@-]+/g, '_')
+        .slice(0, 80);
+    }
+
+    function getCloudDocRef() {
+      if (!db || !authUser || !activeProfileHandle) return null;
+      const profileKey = sanitizeProfileKey(activeProfileHandle);
+      if (!profileKey) return null;
+      return doc(db, 'artifacts', appId, 'users', authUser.uid, 'profiles', profileKey);
+    }
+
+    function updateAccountHeaderUI() {
+      const btnLabel = document.getElementById('account-btn-label');
+      const badge = document.getElementById('sync-status-badge');
+      const signedOutView = document.getElementById('account-signed-out-view');
+      const signedInView = document.getElementById('account-signed-in-view');
+      const handleEl = document.getElementById('account-active-handle');
+      const uidEl = document.getElementById('account-active-uid');
+
+      if (activeProfileHandle && authUser) {
+        btnLabel.textContent = activeProfileHandle;
+        badge.textContent = 'Cloud Synced';
+        badge.className = 'px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider rounded bg-emerald-50 text-emerald-700 border border-emerald-200';
+        signedOutView.classList.add('hidden');
+        signedInView.classList.remove('hidden');
+        handleEl.textContent = activeProfileHandle;
+        uidEl.textContent = `Device ID: ${authUser.uid}`;
+      } else {
+        btnLabel.textContent = 'Sign In';
+        badge.textContent = 'Local Mode';
+        badge.className = 'px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider rounded bg-slate-100 text-slate-600 border border-slate-200';
+        signedOutView.classList.remove('hidden');
+        signedInView.classList.add('hidden');
+      }
+    }
+
+    function applyLoadedData(parsed) {
+      if (!parsed || typeof parsed !== 'object') return;
+      state = {
+        ...state,
+        budget: Number(parsed.budget) || 30000,
+        includeOTD: typeof parsed.includeOTD === 'boolean' ? parsed.includeOTD : true,
+        taxRate: typeof parsed.taxRate === 'number' ? parsed.taxRate : 0.0625,
+        docFees: typeof parsed.docFees === 'number' ? parsed.docFees : 450,
+        sortBy: parsed.sortBy || 'price-asc',
+        cars: Array.isArray(parsed.cars) && parsed.cars.length > 0 ? parsed.cars : cloneDefaultCars(),
+        compareIds: Array.isArray(parsed.compareIds) ? parsed.compareIds : []
+      };
+
+      document.getElementById('budget-input').value = state.budget;
+      document.getElementById('budget-slider').value = Math.min(50000, Math.max(15000, state.budget));
+      document.getElementById('sort-select').value = state.sortBy;
+      syncBudgetUI(state.budget);
+      syncOTDUI();
+      renderCompareBar();
+      renderCars();
+    }
+
+    async function pushStateToCloud(showConfirmation = false) {
+      const docRef = getCloudDocRef();
+      if (!docRef) {
+        if (showConfirmation) showToast('Sign in to a profile first to sync to cloud.', 'warn');
+        return;
+      }
+
+      try {
+        await setDoc(
+          docRef,
+          {
+            profileHandle: activeProfileHandle,
+            updatedAt: new Date().toISOString(),
+            budget: state.budget,
+            includeOTD: state.includeOTD,
+            taxRate: state.taxRate,
+            docFees: state.docFees,
+            sortBy: state.sortBy,
+            compareIds: state.compareIds,
+            cars: state.cars
+          },
+          { merge: true }
+        );
+        if (showConfirmation) {
+          showToast(`Synced wishlist for ${activeProfileHandle}`, 'success');
+        }
+      } catch (err) {
+        if (showConfirmation) {
+          showToast('Cloud sync failed — changes remain saved locally.', 'warn');
+        }
+      }
+    }
+
+    async function activateProfile(handle, isNewSignIn = false) {
+      const trimmed = String(handle || '').trim();
+      if (!trimmed) return;
+
+      activeProfileHandle = trimmed;
+      try {
+        localStorage.setItem(PROFILE_KEY, trimmed);
+      } catch (err) {
+        // Ignore storage error
+      }
+
+      if (unsubscribeCloud) {
+        unsubscribeCloud();
+        unsubscribeCloud = null;
+      }
+
+      updateAccountHeaderUI();
+
+      const docRef = getCloudDocRef();
+      if (!docRef) return;
+
+      try {
+        const snap = await getDoc(docRef);
+        if (snap.exists()) {
+          isApplyingRemoteSnapshot = true;
+          applyLoadedData(snap.data());
+          saveState();
+          isApplyingRemoteSnapshot = false;
+          if (isNewSignIn) {
+            showToast(`Loaded cloud wishlist for ${trimmed}`, 'success');
+          }
+        } else {
+          await pushStateToCloud(isNewSignIn);
+        }
+
+        unsubscribeCloud = onSnapshot(
+          docRef,
+          (snapshot) => {
+            if (!snapshot.exists() || snapshot.metadata.hasPendingWrites) return;
+            isApplyingRemoteSnapshot = true;
+            applyLoadedData(snapshot.data());
+            saveState();
+            isApplyingRemoteSnapshot = false;
+          },
+          () => {
+            // Keep local state working smoothly if snapshot listener encounters an error
+          }
+        );
+      } catch (err) {
+        if (isNewSignIn) {
+          showToast('Signed in locally — cloud sync will retry automatically.', 'warn');
+        }
+      }
+    }
+
+    function signOutProfile() {
+      if (unsubscribeCloud) {
+        unsubscribeCloud();
+        unsubscribeCloud = null;
+      }
+      activeProfileHandle = '';
+      try {
+        localStorage.removeItem(PROFILE_KEY);
+      } catch (err) {
+        // Ignore storage error
+      }
+      updateAccountHeaderUI();
+      showToast('Signed out of cloud profile (local list kept).');
+    }
+
+    async function initCloudAuth() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) return;
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        authUser = auth.currentUser;
+        updateAccountHeaderUI();
+
+        const savedHandle = localStorage.getItem(PROFILE_KEY);
+        if (savedHandle && authUser) {
+          await activateProfile(savedHandle, false);
+        }
+      } catch (err) {
+        // App continues seamlessly in local mode if cloud auth is unavailable
+      }
+    }
+
+    function cloneDefaultCars() {
+      return JSON.parse(JSON.stringify(DEFAULT_CARS));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          state.cars = cloneDefaultCars();
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        state = {
+          ...state,
+          ...parsed,
+          cars: Array.isArray(parsed.cars) && parsed.cars.length > 0 ? parsed.cars : cloneDefaultCars(),
+          compareIds: Array.isArray(parsed.compareIds) ? parsed.compareIds : []
+        };
+      } catch (err) {
+        state.cars = cloneDefaultCars();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        // Ignore storage quota issues
+      }
+      if (!isApplyingRemoteSnapshot && activeProfileHandle && authUser) {
+        pushStateToCloud(false);
+      }
+    }
+
+    // =========================================================================
+    // 3. FORMATTERS, PRICING & SPARKLINE SVG
+    // =========================================================================
+    function formatCurrency(amount) {
+      const num = Number(amount) || 0;
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        maximumFractionDigits: 0
+      }).format(num);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getEffectivePrice(car) {
+      const base = Number(car.price) || 0;
+      if (!state.includeOTD) return base;
+      return Math.round(base * (1 + state.taxRate) + state.docFees);
+    }
+
+    function getValueScore(car) {
+      const price = Math.max(1000, Number(car.price) || 1);
+      const hp = Number(car.hp) || 0;
+      return ((hp / price) * 1000).toFixed(1);
+    }
+
+    function buildSparklineSVG(history, width = 360, height = 90, detailed = false) {
+      const prices = (history || []).map((h) => Number(h.price)).filter((n) => !Number.isNaN(n));
+      if (prices.length < 2) {
+        return `<div class="h-full flex items-center justify-center text-xs text-slate-400">Log another price point to plot a trend</div>`;
+      }
+
+      const min = Math.min(...prices);
+      const max = Math.max(...prices);
+      const span = max - min || 1;
+      const padX = 12;
+      const padY = 12;
+      const innerW = width - padX * 2;
+      const innerH = height - padY * 2;
+
+      const points = prices.map((p, idx) => {
+        const x = padX + (idx / (prices.length - 1)) * innerW;
+        const y = padY + innerH - ((p - min) / span) * innerH;
+        return [Number(x.toFixed(1)), Number(y.toFixed(1))];
+      });
+
+      const polylinePoints = points.map((pt) => `${pt[0]},${pt[1]}`).join(' ');
+      const strokeColor = prices[prices.length - 1] <= prices[0] ? '#059669' : '#0284c7';
+
+      const dots = detailed
+        ? points
+            .map(
+              (pt, idx) =>
+                `<circle cx="${pt[0]}" cy="${pt[1]}" r="3.5" fill="${strokeColor}" stroke="#ffffff" stroke-width="1.5"><title>${formatCurrency(
+                  prices[idx]
+                )}</title></circle>`
+            )
+            .join('')
+        : '';
+
+      return `
+        <svg viewBox="0 0 ${width} ${height}" class="w-full h-full overflow-visible">
+          <polyline
+            fill="none"
+            stroke="${strokeColor}"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            points="${polylinePoints}"
+          />
+          ${dots}
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // 4. TOAST NOTIFICATIONS (WITH UNDO SUPPORT)
+    // =========================================================================
+    function showToast(message, type = 'info', undoCar = null) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      const borderColor =
+        type === 'success'
+          ? 'border-emerald-300'
+          : type === 'warn'
+          ? 'border-amber-300'
+          : 'border-slate-300';
+
+      toast.className = `pointer-events-auto flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-white/95 border ${borderColor} text-xs text-slate-900 shadow-lg transition`;
+
+      const msgSpan = document.createElement('span');
+      msgSpan.textContent = message;
+      toast.appendChild(msgSpan);
+
+      if (undoCar) {
+        const undoBtn = document.createElement('button');
+        undoBtn.type = 'button';
+        undoBtn.textContent = 'Undo';
+        undoBtn.className = 'px-2 py-0.5 rounded bg-sky-50 text-sky-700 hover:bg-sky-100 font-semibold border border-sky-200';
+        undoBtn.addEventListener('click', () => {
+          state.cars.unshift(undoCar);
+          saveState();
+          renderCompareBar();
+          renderCars();
+          toast.remove();
+        });
+        toast.appendChild(undoBtn);
+      }
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.remove();
+      }, 4200);
+    }
+
+    // =========================================================================
+    // 5. FILTERING, SORTING & GARAGE RENDERING
+    // =========================================================================
+    function getFilteredSortedCars() {
+      const q = state.search.trim().toLowerCase();
+
+      const filtered = state.cars.filter((car) => {
+        if (state.fuelFilter !== 'ALL' && car.fuel !== state.fuelFilter) {
+          return false;
+        }
+        if (state.drivetrainFilter !== 'ALL') {
+          const dt = String(car.drivetrain || '').toUpperCase();
+          if (state.drivetrainFilter === 'AWD') {
+            if (!dt.includes('AWD')) return false;
+          } else if (dt !== state.drivetrainFilter) {
+            return false;
+          }
+        }
+        if (state.underBudgetOnly && getEffectivePrice(car) > state.budget) {
+          return false;
+        }
+        if (q) {
+          const hay = `${car.year} ${car.make} ${car.model} ${car.trim} ${car.tag || ''} ${car.notes || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      return filtered.sort((a, b) => {
+        switch (state.sortBy) {
+          case 'price-desc':
+            return getEffectivePrice(b) - getEffectivePrice(a);
+          case 'hp-desc':
+            return (Number(b.hp) || 0) - (Number(a.hp) || 0);
+          case 'zero60-asc':
+            return (Number(a.zeroToSixty) || 99) - (Number(b.zeroToSixty) || 99);
+          case 'mileage-asc':
+            return (Number(a.mileage) || 0) - (Number(b.mileage) || 0);
+          case 'year-desc':
+            return (Number(b.year) || 0) - (Number(a.year) || 0);
+          case 'value-desc':
+            return parseFloat(getValueScore(b)) - parseFloat(getValueScore(a));
+          case 'price-asc':
+          default:
+            return getEffectivePrice(a) - getEffectivePrice(b);
+        }
+      });
+    }
+
+    function renderSummaryStats(visibleCars) {
+      const underCount = state.cars.filter((c) => getEffectivePrice(c) <= state.budget).length;
+      document.getElementById('stat-under-budget').textContent = String(underCount);
+      document.getElementById('stat-total-cars').textContent = `/ ${state.cars.length}`;
+
+      const inBudgetFastest = state.cars
+        .filter((c) => getEffectivePrice(c) <= state.budget)
+        .sort((a, b) => (Number(a.zeroToSixty) || 99) - (Number(b.zeroToSixty) || 99))[0];
+
+      const fastestNameEl = document.getElementById('stat-fastest-car');
+      const fastestTimeEl = document.getElementById('stat-fastest-time');
+      if (inBudgetFastest) {
+        fastestNameEl.textContent = `${inBudgetFastest.year} ${inBudgetFastest.model} ${inBudgetFastest.trim}`;
+        fastestTimeEl.textContent = `0–60 in ${Number(inBudgetFastest.zeroToSixty).toFixed(1)}s · ${inBudgetFastest.hp} hp`;
+      } else if (visibleCars.length === 0) {
+        fastestNameEl.textContent = 'No matches';
+        fastestTimeEl.textContent = 'Reset filters';
+      } else {
+        fastestNameEl.textContent = 'None in budget';
+        fastestTimeEl.textContent = `Raise cap above ${formatCurrency(
+          Math.min(...state.cars.map((c) => getEffectivePrice(c)))
+        )}`;
+      }
+    }
+
+    function renderCars() {
+      const grid = document.getElementById('cars-grid');
+      const emptyState = document.getElementById('empty-state');
+      const carsToRender = getFilteredSortedCars();
+
+      renderSummaryStats(carsToRender);
+
+      if (carsToRender.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      grid.innerHTML = carsToRender
+        .map((car) => {
+          const effPrice = getEffectivePrice(car);
+          const diff = state.budget - effPrice;
+          const isUnder = diff >= 0;
+          const isCompared = state.compareIds.includes(car.id);
+          const hitTarget = car.targetPrice && Number(car.price) <= Number(car.targetPrice);
+
+          const budgetDeltaText = isUnder
+            ? `${formatCurrency(diff)} under`
+            : `${formatCurrency(Math.abs(diff))} over`;
+
+          return `
+            <article class="surface-card rounded-xl p-4 flex flex-col justify-between gap-3.5 transition">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 text-[11px] font-mono text-slate-500">
+                    <span>${car.year}</span>
+                    <span>•</span>
+                    <span>${escapeHtml(car.fuel)}</span>
+                    <span>•</span>
+                    <span>${escapeHtml(car.drivetrain)}</span>
+                    ${
+                      hitTarget
+                        ? `<span class="ml-1 px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px]">Target Hit</span>`
+                        : ''
+                    }
+                  </div>
+                  <h3 class="text-sm font-bold text-slate-900 truncate mt-0.5">
+                    ${escapeHtml(car.make)} ${escapeHtml(car.model)}
+                    <span class="font-medium text-slate-600">${escapeHtml(car.trim)}</span>
+                  </h3>
+                </div>
+
+                <div class="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    data-action="toggle-compare"
+                    data-id="${car.id}"
+                    class="px-2 py-1 rounded-md text-[11px] font-mono font-semibold border transition ${
+                      isCompared
+                        ? 'bg-sky-50 text-sky-700 border-sky-300'
+                        : 'bg-slate-50 text-slate-600 hover:text-slate-900 border-slate-200'
+                    }"
+                  >
+                    ${isCompared ? '✓ VS' : 'VS'}
+                  </button>
+                  <button
+                    type="button"
+                    data-action="edit"
+                    data-id="${car.id}"
+                    title="Edit car"
+                    class="p-1.5 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    data-action="delete"
+                    data-id="${car.id}"
+                    title="Remove car"
+                    class="p-1.5 rounded-md text-slate-500 hover:text-rose-600 hover:bg-slate-100 transition"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex items-baseline justify-between gap-2 py-2 px-3 rounded-lg bg-slate-50 border border-slate-200">
+                <div>
+                  <span class="text-base font-bold font-mono text-slate-900">${formatCurrency(effPrice)}</span>
+                  <span class="text-[11px] text-slate-500 ml-1">${state.includeOTD ? 'OTD' : 'ask'}</span>
+                  <span class="ml-2 text-[11px] font-mono ${isUnder ? 'text-emerald-600' : 'text-rose-600'}">${budgetDeltaText}</span>
+                </div>
+                <button
+                  type="button"
+                  data-action="open-price"
+                  data-id="${car.id}"
+                  class="text-[11px] font-medium text-sky-600 hover:text-sky-700 underline-offset-2 hover:underline shrink-0"
+                >
+                  Price log
+                </button>
+              </div>
+
+              <div class="grid grid-cols-3 divide-x divide-slate-200 text-center text-xs font-mono">
+                <div class="pr-2">
+                  <span class="text-slate-900 font-semibold">${car.hp}</span>
+                  <span class="text-slate-500 ml-1">hp</span>
+                </div>
+                <div class="px-2">
+                  <span class="text-slate-900 font-semibold">${Number(car.zeroToSixty).toFixed(1)}s</span>
+                  <span class="text-slate-500 ml-1">0–60</span>
+                </div>
+                <div class="pl-2">
+                  <span class="text-slate-700">${Number(car.mileage).toLocaleString()}</span>
+                  <span class="text-slate-500 ml-1">mi</span>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    // =========================================================================
+    // 6. SPEC COMPARISON BAR & SIDE-BY-SIDE MODAL
+    // =========================================================================
+    function toggleCompare(carId) {
+      const idx = state.compareIds.indexOf(carId);
+      if (idx > -1) {
+        state.compareIds.splice(idx, 1);
+      } else {
+        if (state.compareIds.length >= 3) {
+          showToast('You can compare up to 3 cars at a time.', 'warn');
+          return;
+        }
+        state.compareIds.push(carId);
+      }
+      saveState();
+      renderCompareBar();
+      renderCars();
+    }
+
+    function renderCompareBar() {
+      state.compareIds = state.compareIds.filter((id) => state.cars.some((c) => c.id === id));
+      const bar = document.getElementById('compare-bar');
+      const countEl = document.getElementById('compare-count');
+      const pillsEl = document.getElementById('compare-pills');
+      const openBtn = document.getElementById('btn-open-compare');
+
+      if (!bar || !countEl || !pillsEl || !openBtn) return;
+
+      if (state.compareIds.length === 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      countEl.textContent = String(state.compareIds.length);
+      openBtn.disabled = state.compareIds.length < 2;
+
+      pillsEl.innerHTML = state.compareIds
+        .map((id) => {
+          const car = state.cars.find((c) => c.id === id);
+          if (!car) return '';
+          return `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-800 border border-slate-200">
+              <span>${car.year} ${escapeHtml(car.model)} ${escapeHtml(car.trim)}</span>
+              <button type="button" data-remove-compare="${car.id}" class="text-slate-400 hover:text-rose-600 font-bold leading-none" title="Remove">×</button>
+            </span>
+          `;
+        })
+        .join('');
+    }
+
+    function openCompareModal() {
+      const selectedCars = state.compareIds
+        .map((id) => state.cars.find((c) => c.id === id))
+        .filter(Boolean);
+
+      if (selectedCars.length < 2) {
+        showToast('Select at least 2 cars with "VS" to compare.', 'warn');
+        return;
+      }
+
+      const container = document.getElementById('compare-content');
+      const lowestPrice = Math.min(...selectedCars.map((c) => getEffectivePrice(c)));
+      const highestHp = Math.max(...selectedCars.map((c) => Number(c.hp) || 0));
+      const fastestZero60 = Math.min(...selectedCars.map((c) => Number(c.zeroToSixty) || 99));
+      const lowestMiles = Math.min(...selectedCars.map((c) => Number(c.mileage) || 0));
+      const bestValue = Math.max(...selectedCars.map((c) => parseFloat(getValueScore(c))));
+
+      const bestBadge = (label) =>
+        `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-mono font-semibold rounded bg-emerald-50 text-emerald-700 border border-emerald-200">${label}</span>`;
+
+      const rows = [
+        {
+          label: state.includeOTD ? 'Est. Out-the-Door' : 'Listing Price',
+          render: (c) => {
+            const eff = getEffectivePrice(c);
+            const isBest = eff === lowestPrice;
+            return `<span class="font-mono font-bold ${isBest ? 'text-emerald-600' : 'text-slate-900'}">${formatCurrency(eff)}</span>${
+              isBest ? bestBadge('Lowest') : ''
+            }`;
+          }
+        },
+        {
+          label: 'Vs. Budget Cap',
+          render: (c) => {
+            const diff = state.budget - getEffectivePrice(c);
+            return diff >= 0
+              ? `<span class="font-mono font-semibold text-emerald-600">${formatCurrency(diff)} under</span>`
+              : `<span class="font-mono font-semibold text-rose-600">${formatCurrency(Math.abs(diff))} over</span>`;
+          }
+        },
+        {
+          label: 'Horsepower',
+          render: (c) => {
+            const isBest = Number(c.hp) === highestHp;
+            return `<span class="font-mono font-bold ${isBest ? 'text-sky-700' : 'text-slate-900'}">${c.hp} hp</span>${
+              isBest ? bestBadge('Most HP') : ''
+            }`;
+          }
+        },
+        {
+          label: '0–60 mph',
+          render: (c) => {
+            const isBest = Number(c.zeroToSixty) === fastestZero60;
+            return `<span class="font-mono font-bold ${isBest ? 'text-sky-700' : 'text-slate-900'}">${Number(c.zeroToSixty).toFixed(1)}s</span>${
+              isBest ? bestBadge('Quickest') : ''
+            }`;
+          }
+        },
+        {
+          label: 'HP per $1k',
+          render: (c) => {
+            const val = parseFloat(getValueScore(c));
+            const isBest = val === bestValue;
+            return `<span class="font-mono font-semibold ${isBest ? 'text-emerald-600' : 'text-slate-800'}">${val.toFixed(1)}</span>${
+              isBest ? bestBadge('Best Ratio') : ''
+            }`;
+          }
+        },
+        {
+          label: 'Mileage',
+          render: (c) => {
+            const isBest = Number(c.mileage) === lowestMiles;
+            return `<span class="font-mono ${isBest ? 'text-emerald-600 font-semibold' : 'text-slate-800'}">${Number(c.mileage).toLocaleString()} mi</span>${
+              isBest ? bestBadge('Lowest') : ''
+            }`;
+          }
+        },
+        {
+          label: 'Powertrain / Drive',
+          render: (c) => `<span class="font-mono text-xs text-slate-800">${escapeHtml(c.fuel)} • ${escapeHtml(c.drivetrain)}</span>`
+        },
+        {
+          label: 'Notes',
+          render: (c) => `<span class="text-xs text-slate-600">${escapeHtml(c.notes || '—')}</span>`
+        }
+      ];
+
+      container.innerHTML = `
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200">
+              <th class="py-2.5 pr-4 text-xs font-semibold uppercase tracking-wider text-slate-500 w-36">Spec</th>
+              ${selectedCars
+                .map(
+                  (c) => `
+                  <th class="py-2.5 px-3 min-w-[190px]">
+                    <div class="text-[11px] font-mono text-slate-500">${c.year} ${escapeHtml(c.fuel)} • ${escapeHtml(c.drivetrain)}</div>
+                    <div class="text-sm font-bold text-slate-900 mt-0.5">${escapeHtml(c.make)} ${escapeHtml(c.model)}</div>
+                    <div class="text-xs text-sky-700 font-medium">${escapeHtml(c.trim)}</div>
+                  </th>
+                `
+                )
+                .join('')}
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-sm">
+            ${rows
+              .map(
+                (r) => `
+                <tr>
+                  <td class="py-3 pr-4 text-xs font-medium text-slate-500 align-top">${r.label}</td>
+                  ${selectedCars.map((c) => `<td class="py-3 px-3 align-top">${r.render(c)}</td>`).join('')}
+                </tr>
+              `
+              )
+              .join('')}
+          </tbody>
+        </table>
+      `;
+
+      const modal = document.getElementById('compare-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    // =========================================================================
+    // 7. ADD / EDIT CAR MODAL, ANY-CAR AI LOOKUP & PRICE LOG MODAL
+    // =========================================================================
+    let currentCatalogMatches = [];
+
+    async function lookupAnyCarWithAI(queryText) {
+      const cleanQuery = queryText.trim();
+      const statusEl = document.getElementById('ai-lookup-status');
+      const btn = document.getElementById('btn-ai-car-lookup');
+
+      if (!cleanQuery) {
+        statusEl.textContent = 'Type a car year, make, model, or trim first (e.g., "2021 Audi S4" or "Porsche Taycan").';
+        statusEl.className = 'text-[11px] text-amber-700 block';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Searching...';
+      statusEl.textContent = `Looking up specs & typical used market price for "${cleanQuery}"...`;
+      statusEl.className = 'text-[11px] text-sky-700 block';
+
+      const apiKey = '';
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const payload = {
+        contents: [
+          {
+            parts: [
+              {
+                text: `Look up real-world automotive specs and typical used US market price for: "${cleanQuery}". Return accurate year, make, model, trim, estimated used price in USD (integer), horsepower (integer), 0-60 mph time in seconds (number), fuel ("EV", "Gas", or "Hybrid"), drivetrain ("AWD", "SH-AWD", "RWD", or "FWD"), typical mileage (integer), and a concise 1-sentence note.`
+              }
+            ]
+          }
+        ],
+        tools: [{ google_search: {} }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              year: { type: 'INTEGER' },
+              make: { type: 'STRING' },
+              model: { type: 'STRING' },
+              trim: { type: 'STRING' },
+              price: { type: 'INTEGER' },
+              hp: { type: 'INTEGER' },
+              zeroToSixty: { type: 'NUMBER' },
+              fuel: { type: 'STRING' },
+              drivetrain: { type: 'STRING' },
+              mileage: { type: 'INTEGER' },
+              notes: { type: 'STRING' }
+            },
+            required: ['year', 'make', 'model', 'trim', 'price', 'hp', 'zeroToSixty', 'fuel', 'drivetrain', 'mileage', 'notes']
+          }
+        }
+      };
+
+      const maxRetries = 3;
+      let delayMs = 1000;
+
+      try {
+        let data = null;
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (response.status === 429 || response.status >= 500) {
+            if (attempt < maxRetries) {
+              await new Promise((r) => setTimeout(r, delayMs));
+              delayMs *= 2;
+              continue;
+            }
+          }
+
+          if (!response.ok) {
+            throw new Error(`Request failed (${response.status})`);
+          }
+
+          data = await response.json();
+          break;
+        }
+
+        const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawJson) {
+          throw new Error('Could not parse car details.');
+        }
+
+        const carSpec = JSON.parse(rawJson);
+        const validFuels = ['EV', 'Gas', 'Hybrid'];
+        const validDrives = ['AWD', 'SH-AWD', 'RWD', 'FWD'];
+
+        const normalizedSpec = {
+          year: Number(carSpec.year) || 2022,
+          make: String(carSpec.make || cleanQuery).trim(),
+          model: String(carSpec.model || '').trim() || cleanQuery,
+          trim: String(carSpec.trim || 'Base').trim(),
+          tag: 'AI Lookup',
+          price: Math.max(1000, Number(carSpec.price) || 25000),
+          targetPrice: Math.max(1000, Math.round(((Number(carSpec.price) || 25000) * 0.94) / 100) * 100),
+          hp: Math.max(50, Number(carSpec.hp) || 250),
+          zeroToSixty: Math.max(1.5, Number(carSpec.zeroToSixty) || 6.0),
+          fuel: validFuels.includes(carSpec.fuel) ? carSpec.fuel : 'Gas',
+          drivetrain: validDrives.includes(carSpec.drivetrain) ? carSpec.drivetrain : 'AWD',
+          mileage: Math.max(0, Number(carSpec.mileage) || 30000),
+          notes: String(carSpec.notes || '').trim()
+        };
+
+        applyCatalogPresetToForm(normalizedSpec);
+        statusEl.textContent = `Found ${normalizedSpec.year} ${normalizedSpec.make} ${normalizedSpec.model} ${normalizedSpec.trim} — fields populated below. Click "Save Car" to add it!`;
+        statusEl.className = 'text-[11px] text-emerald-700 font-medium block';
+      } catch (err) {
+        statusEl.textContent = 'Could not fetch specs automatically right now — fill out any fields manually below and save.';
+        statusEl.className = 'text-[11px] text-amber-700 block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'AI Lookup';
+      }
+    }
+
+    function renderCatalogResults(query = '') {
+      const container = document.getElementById('catalog-results');
+      const q = query.trim().toLowerCase();
+
+      currentCatalogMatches = CAR_CATALOG.filter((item) => {
+        if (!q) return true;
+        return `${item.year} ${item.make} ${item.model} ${item.trim} ${item.fuel} ${item.tag || ''}`
+          .toLowerCase()
+          .includes(q);
+      }).slice(0, 6);
+
+      if (currentCatalogMatches.length === 0) {
+        container.innerHTML = `<div class="col-span-full text-xs text-slate-600 py-1.5">Not in quick presets — click <span class="font-semibold text-sky-700">AI Lookup</span> above to fetch any car, or enter specs below.</div>`;
+        return;
+      }
+
+      container.innerHTML = currentCatalogMatches
+        .map(
+          (item, i) => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 transition">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-900 truncate">${item.year} ${escapeHtml(item.make)} ${escapeHtml(
+            item.model
+          )} <span class="text-slate-600 font-normal">${escapeHtml(item.trim)}</span></div>
+              <div class="text-[11px] font-mono text-slate-500">${formatCurrency(item.price)} · ${item.hp} hp · ${Number(
+            item.zeroToSixty
+          ).toFixed(1)}s · ${escapeHtml(item.fuel)}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                data-catalog-fill="${i}"
+                title="Fill form to customize before saving"
+                class="px-2 py-1 rounded-md text-[10px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition"
+              >
+                Fill
+              </button>
+              <button
+                type="button"
+                data-catalog-quick-add="${i}"
+                title="Add straight to wishlist"
+                class="px-2 py-1 rounded-md text-[10px] font-semibold bg-sky-600 hover:bg-sky-700 text-white transition"
+              >
+                + Add
+              </button>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function applyCatalogPresetToForm(item) {
+      document.getElementById('form-year').value = item.year;
+      document.getElementById('form-make').value = item.make;
+      document.getElementById('form-model').value = item.model;
+      document.getElementById('form-trim').value = item.trim;
+      document.getElementById('form-tag').value = item.tag || '';
+      document.getElementById('form-price').value = item.price;
+      document.getElementById('form-target-price').value = item.targetPrice || '';
+      document.getElementById('form-hp').value = item.hp;
+      document.getElementById('form-zero60').value = item.zeroToSixty;
+      document.getElementById('form-fuel').value = item.fuel;
+      document.getElementById('form-drivetrain').value = item.drivetrain;
+      document.getElementById('form-mileage').value = item.mileage;
+      document.getElementById('form-notes').value = item.notes || '';
+      showToast(`Filled specs for ${item.year} ${item.make} ${item.model} ${item.trim}`);
+    }
+
+    function quickAddCatalogItem(item) {
+      const today = new Date().toISOString().slice(0, 10);
+      const newCar = {
+        id: 'car-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+        year: Number(item.year) || 2022,
+        make: String(item.make).trim(),
+        model: String(item.model).trim(),
+        trim: String(item.trim).trim(),
+        price: Number(item.price) || 25000,
+        targetPrice: item.targetPrice ? Number(item.targetPrice) : null,
+        hp: Number(item.hp) || 250,
+        zeroToSixty: Number(item.zeroToSixty) || 5.5,
+        fuel: item.fuel || 'Gas',
+        drivetrain: item.drivetrain || 'AWD',
+        mileage: Number(item.mileage) || 25000,
+        tag: item.tag || '',
+        notes: item.notes || '',
+        url: '',
+        priceHistory: [{ date: today, price: Number(item.price) || 25000, note: 'Added from catalog' }]
+      };
+      state.cars.unshift(newCar);
+      saveState();
+      closeAllModals();
+      renderCars();
+      showToast(`Added ${newCar.year} ${newCar.make} ${newCar.model} ${newCar.trim} to wishlist!`, 'success');
+    }
+
+    function openCarModal(carId = null) {
+      const modal = document.getElementById('car-modal');
+      const title = document.getElementById('car-modal-title');
+      const catalogSection = document.getElementById('catalog-lookup-section');
+      const form = document.getElementById('car-form');
+      form.reset();
+
+      if (carId) {
+        catalogSection.classList.add('hidden');
+        const car = state.cars.find((c) => c.id === carId);
+        if (!car) return;
+        title.textContent = `Edit ${car.year} ${car.make} ${car.model}`;
+        document.getElementById('form-car-id').value = car.id;
+        document.getElementById('form-year').value = car.year;
+        document.getElementById('form-make').value = car.make;
+        document.getElementById('form-model').value = car.model;
+        document.getElementById('form-trim').value = car.trim;
+        document.getElementById('form-tag').value = car.tag || '';
+        document.getElementById('form-price').value = car.price;
+        document.getElementById('form-target-price').value = car.targetPrice || '';
+        document.getElementById('form-hp').value = car.hp;
+        document.getElementById('form-zero60').value = car.zeroToSixty;
+        document.getElementById('form-fuel').value = car.fuel;
+        document.getElementById('form-drivetrain').value = car.drivetrain;
+        document.getElementById('form-mileage').value = car.mileage;
+        document.getElementById('form-url').value = car.url || '';
+        document.getElementById('form-notes').value = car.notes || '';
+      } else {
+        catalogSection.classList.remove('hidden');
+        document.getElementById('catalog-search-input').value = '';
+        const statusEl = document.getElementById('ai-lookup-status');
+        statusEl.textContent = '';
+        statusEl.className = 'hidden text-[11px] text-slate-600';
+        renderCatalogResults('');
+        title.textContent = 'Add Car to Wishlist';
+        document.getElementById('form-car-id').value = '';
+        document.getElementById('form-year').value = 2023;
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function openPriceModal(carId) {
+      const car = state.cars.find((c) => c.id === carId);
+      if (!car) return;
+
+      document.getElementById('price-log-car-id').value = car.id;
+      document.getElementById('price-modal-subtitle').textContent = `${car.year} ${car.make} ${car.model} ${car.trim}`;
+      document.getElementById('price-log-value').value = car.price;
+      document.getElementById('price-log-target').value = car.targetPrice || '';
+      document.getElementById('price-log-note').value = '';
+
+      const initialPrice = car.priceHistory?.[0]?.price ?? car.price;
+      const delta = car.price - initialPrice;
+      const deltaEl = document.getElementById('price-modal-delta');
+      if (delta < 0) {
+        deltaEl.textContent = `-${formatCurrency(Math.abs(delta))} since tracked`;
+        deltaEl.className = 'font-mono font-bold text-emerald-600';
+      } else if (delta > 0) {
+        deltaEl.textContent = `+${formatCurrency(delta)} since tracked`;
+        deltaEl.className = 'font-mono font-bold text-rose-600';
+      } else {
+        deltaEl.textContent = 'No change yet';
+        deltaEl.className = 'font-mono font-bold text-slate-500';
+      }
+
+      document.getElementById('price-modal-chart').innerHTML = buildSparklineSVG(car.priceHistory, 360, 90, true);
+
+      const historyList = document.getElementById('price-history-list');
+      const reversed = [...(car.priceHistory || [])].reverse();
+      historyList.innerHTML = reversed
+        .map(
+          (entry) => `
+          <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+            <div>
+              <span class="font-mono font-semibold text-slate-900">${formatCurrency(entry.price)}</span>
+              <span class="text-slate-600 ml-2">${escapeHtml(entry.note || 'Price logged')}</span>
+            </div>
+            <span class="font-mono text-[11px] text-slate-400">${escapeHtml(entry.date)}</span>
+          </div>
+        `
+        )
+        .join('');
+
+      const modal = document.getElementById('price-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAllModals() {
+      ['car-modal', 'price-modal', 'compare-modal', 'account-modal', 'quiz-modal'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      });
+    }
+
+    // =========================================================================
+    // 7B. PERFECT CAR QUIZ LOGIC & AI SHORTLIST GENERATOR
+    // =========================================================================
+    const QUIZ_QUESTIONS = [
+      {
+        key: 'budget',
+        title: 'What is your target budget?',
+        hint: 'We will match clean used cars that fit comfortably inside your number.',
+        options: [
+          { value: 16000, label: 'Under $16,000', desc: 'Smart value & budget-friendly daily drivers' },
+          { value: 21000, label: 'Around $21,000', desc: 'Clean, reliable commuter & entry sport trims' },
+          { value: 25000, label: 'Around $25,000', desc: 'Sweet spot for low-mileage EVs & sport sedans' },
+          { value: 30000, label: 'Around $30,000', desc: 'Near-luxury, fast trims & newer tech' },
+          { value: 36000, label: 'Around $36,000', desc: 'Twin-turbo / dual-motor trims & newer model years' },
+          { value: 45000, label: '$40,000 – $45,000', desc: 'Flagship performance trims & modern luxury' }
+        ]
+      },
+      {
+        key: 'fuel',
+        title: 'How do you want to fuel or charge it?',
+        hint: 'Home charging can drop daily running costs close to $0.',
+        options: [
+          { value: 'EV', label: 'Electric (EV — Home Charging)', desc: 'Plug in at home/solar, instant torque, zero gas stops' },
+          { value: 'EV (Fast-Charge Road Trips)', label: 'Electric (Long Range / Fast Charge)', desc: '300+ mi range & Supercharger/fast-charge access' },
+          { value: 'Gas (Regular 87)', label: 'Gasoline (Regular 87 Octane)', desc: 'Cheapest at the pump, easy fill-ups anywhere' },
+          { value: 'Gas (Premium Performance)', label: 'Gasoline (Turbo / V6 Enthusiast)', desc: 'Exhaust note, high horsepower & classic engine feel' },
+          { value: 'Hybrid', label: 'Hybrid (40+ MPG)', desc: 'High fuel economy without ever plugging in' },
+          { value: 'Any', label: 'Open to Anything', desc: 'Show me the strongest overall matches regardless of fuel' }
+        ]
+      },
+      {
+        key: 'drivetrain',
+        title: 'What drivetrain & weather grip do you need?',
+        hint: 'Think about rain, snow, launch traction, and driving feel.',
+        options: [
+          { value: 'AWD', label: 'AWD / All-Wheel Drive', desc: 'Maximum all-weather confidence & hard launches' },
+          { value: 'RWD', label: 'RWD / Rear-Wheel Drive', desc: 'Balanced sport-sedan handling & playful feel' },
+          { value: 'FWD', label: 'FWD / Front-Wheel Drive', desc: 'Lighter weight, lower maintenance & great efficiency' },
+          { value: 'Any', label: 'No Preference', desc: 'Pick whichever drivetrain gives the best car for the price' }
+        ]
+      },
+      {
+        key: 'vibe',
+        title: 'What matters most when you drive?',
+        hint: 'Pick the personality that fits your daily routine best.',
+        options: [
+          { value: 'Speed & Tech', label: 'Quick Acceleration & Tech', desc: 'Snappy 0–60, big screens, modern driver tech' },
+          { value: 'Plush Luxury', label: 'Plush & Upscale Cabin', desc: 'Quiet ride, quilted/leather seats, upscale interior' },
+          { value: 'Sporty Handling', label: 'Aggressive Styling & Handling', desc: 'Head-turning looks, tight steering, athletic stance' },
+          { value: 'Sleeper Value', label: 'Under-the-Radar Sleeper', desc: 'Fast & loaded without flashy badges or high insurance' },
+          { value: 'Low Cost & Reliable', label: 'Bulletproof Reliability', desc: 'Easy maintenance, proven longevity, stress-free ownership' },
+          { value: 'Weekend Fun', label: 'Enthusiast / Weekend Thrills', desc: 'Raw driver engagement, brakes, and cornering' }
+        ]
+      },
+      {
+        key: 'body',
+        title: 'What style and size fits you best?',
+        hint: 'Think about passengers, parking, and cargo space.',
+        options: [
+          { value: 'Compact Sport Sedan', label: 'Compact Sport Sedan', desc: 'Nimble to park with sporty proportions (e.g., Model 3, G70)' },
+          { value: 'Midsize Roomy Sedan', label: 'Midsize Roomy Sedan', desc: 'Extra back-seat legroom for friends & road trips' },
+          { value: 'Sportback / Hatchback', label: 'Sportback / Hot Hatch', desc: 'Sleek roofline with practical liftback cargo space' },
+          { value: '2-Door Coupe', label: '2-Door Coupe', desc: 'Bold two-door silhouette & pure style' },
+          { value: 'Compact SUV / Crossover', label: 'Compact SUV / Crossover', desc: 'Higher seating position & versatile cargo room' },
+          { value: 'Any Style', label: 'No Preference', desc: 'Best car for the money regardless of body style' }
+        ]
+      },
+      {
+        key: 'cabinTech',
+        title: 'Which cabin & tech features are must-haves?',
+        hint: 'Narrow down the interior experience you will sit in every day.',
+        options: [
+          { value: 'Minimalist Big Screen & Autopilot', label: 'Big Screen & Driver Assist', desc: 'Fast infotainment, lane-centering, phone-key tech' },
+          { value: 'Premium Sound System', label: 'Concert-Grade Audio', desc: 'Lexicon, ELS Studio 3D, Harman Kardon, or Bose audio' },
+          { value: 'Heated & Ventilated Seats', label: 'Heated + Ventilated Leather', desc: 'All-season seat comfort & heated steering wheel' },
+          { value: 'Sunroof / Glass Roof', label: 'Panoramic / Glass Roof', desc: 'Open, airy cabin feel day and night' },
+          { value: 'Apple CarPlay / Android Auto', label: 'CarPlay & Physical Controls', desc: 'Clean smartphone integration with tactile buttons' },
+          { value: 'Not Picky on Tech', label: 'Keep It Simple', desc: 'Performance and condition matter more than gadgets' }
+        ]
+      },
+      {
+        key: 'ownershipCost',
+        title: 'How sensitive are you to insurance & upkeep?',
+        hint: 'Luxury badges and 400+ hp trims can quote noticeably higher for younger drivers.',
+        options: [
+          { value: 'Keep Insurance & Repairs Low', label: 'Keep Insurance & Upkeep Low', desc: 'Favor mainstream badges or non-performance trims' },
+          { value: 'Balanced Running Costs', label: 'Balanced Running Costs', desc: 'Moderate insurance & reasonable routine maintenance' },
+          { value: 'Performance First', label: 'Performance Over Upkeep', desc: 'Willing to pay extra for speed, tires, or luxury badges' }
+        ]
+      },
+      {
+        key: 'mileagePriority',
+        title: 'How picky are you about mileage & age?',
+        hint: 'We will balance newer model years against lower odometer readings.',
+        options: [
+          { value: 'Ultra Low Miles (Under 25k)', label: 'Ultra Low Miles (Under 25k mi)', desc: 'Nearly-new feel & maximum remaining warranty' },
+          { value: 'Low Miles (25k–40k)', label: 'Low Mileage (25k–40k mi)', desc: 'Clean condition without paying brand-new prices' },
+          { value: 'Balanced (40k–60k)', label: 'Balanced (40k–60k mi)', desc: 'Best mix of higher trim features & fair price' },
+          { value: 'Max Performance for Money', label: 'Max Trim / Speed (60k+ mi OK)', desc: 'Higher miles okay to unlock a faster or higher trim' }
+        ]
+      }
+    ];
+
+    let quizState = {
+      stepIndex: 0,
+      answers: {
+        budget: 30000,
+        fuel: 'EV',
+        drivetrain: 'AWD',
+        vibe: 'Speed & Tech',
+        body: 'Compact Sport Sedan',
+        cabinTech: 'Minimalist Big Screen & Autopilot',
+        ownershipCost: 'Balanced Running Costs',
+        mileagePriority: 'Low Miles (25k–40k)'
+      },
+      recommendations: []
+    };
+
+    function openQuizModal() {
+      quizState.stepIndex = 0;
+      quizState.answers.budget = state.budget || 30000;
+      document.getElementById('quiz-steps-view').classList.remove('hidden');
+      document.getElementById('quiz-results-view').classList.add('hidden');
+      document.getElementById('quiz-subtitle').textContent = 'Answer 8 quick questions to build a tailored shortlist';
+      renderQuizStep();
+
+      const modal = document.getElementById('quiz-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function renderQuizStep() {
+      const q = QUIZ_QUESTIONS[quizState.stepIndex];
+      const total = QUIZ_QUESTIONS.length;
+
+      document.getElementById('quiz-step-label').textContent = `Question ${quizState.stepIndex + 1} of ${total}`;
+      document.getElementById('quiz-question-title').textContent = q.title;
+      document.getElementById('quiz-question-hint').textContent = q.hint;
+
+      const dotsEl = document.getElementById('quiz-progress-dots');
+      dotsEl.innerHTML = QUIZ_QUESTIONS.map((_, idx) => {
+        const active = idx <= quizState.stepIndex;
+        return `<span class="h-1.5 w-4 sm:w-5 rounded-full transition ${active ? 'bg-sky-600' : 'bg-slate-200'}"></span>`;
+      }).join('');
+
+      const currentVal = quizState.answers[q.key];
+      const optionsEl = document.getElementById('quiz-options-grid');
+      optionsEl.innerHTML = q.options
+        .map((opt, idx) => {
+          const isSelected = String(opt.value) === String(currentVal);
+          return `
+            <button
+              type="button"
+              data-quiz-option-idx="${idx}"
+              class="text-left p-3.5 rounded-xl border transition ${
+                isSelected
+                  ? 'bg-sky-50 border-sky-500 ring-1 ring-sky-500'
+                  : 'bg-slate-50 border-slate-200 hover:border-slate-300 hover:bg-white'
+              }"
+            >
+              <div class="text-xs font-bold ${isSelected ? 'text-sky-900' : 'text-slate-900'}">${escapeHtml(opt.label)}</div>
+              <div class="text-[11px] text-slate-500 mt-1 leading-snug">${escapeHtml(opt.desc)}</div>
+            </button>
+          `;
+        })
+        .join('');
+
+      document.getElementById('btn-quiz-back').disabled = quizState.stepIndex === 0;
+      document.getElementById('btn-quiz-next').textContent =
+        quizState.stepIndex === total - 1 ? 'Build My Shortlist' : 'Next';
+    }
+
+    function buildFallbackQuizMatches() {
+      const budget = Number(quizState.answers.budget) || 30000;
+      const fuelPref = quizState.answers.fuel;
+      const drivePref = quizState.answers.drivetrain;
+      const pool = [...DEFAULT_CARS, ...CAR_CATALOG];
+
+      const scored = pool.map((car) => {
+        let score = 0;
+        if (car.price <= budget) score += 40;
+        else if (car.price <= budget + 2500) score += 15;
+        else score -= 30;
+
+        if (fuelPref === 'Any') score += 20;
+        else if (fuelPref.startsWith('EV') && car.fuel === 'EV') score += 30;
+        else if (fuelPref.startsWith('Gas') && car.fuel === 'Gas') score += 30;
+        else if (car.fuel === fuelPref) score += 30;
+
+        if (drivePref === 'Any') score += 10;
+        else if (drivePref === 'AWD' && String(car.drivetrain).includes('AWD')) score += 20;
+        else if (car.drivetrain === drivePref) score += 20;
+
+        if (quizState.answers.vibe === 'Speed & Tech' && (car.zeroToSixty <= 5.0 || car.fuel === 'EV')) score += 20;
+        if (quizState.answers.vibe === 'Plush Luxury' && ['Genesis', 'Acura', 'Lexus', 'Audi', 'BMW'].includes(car.make)) score += 20;
+        if ((quizState.answers.vibe === 'Low Cost & Reliable' || quizState.answers.ownershipCost === 'Keep Insurance & Repairs Low') && ['Honda', 'Mazda', 'Lexus'].includes(car.make)) score += 20;
+        if (quizState.answers.mileagePriority.includes('Low Miles') && car.mileage <= 36000) score += 15;
+
+        return { ...car, score };
+      });
+
+      return scored
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 4)
+        .map((c) => ({
+          year: c.year,
+          make: c.make,
+          model: c.model,
+          trim: c.trim,
+          price: c.price,
+          hp: c.hp,
+          zeroToSixty: c.zeroToSixty,
+          fuel: c.fuel,
+          drivetrain: c.drivetrain,
+          mileage: c.mileage,
+          matchReason: c.notes || `Strong fit for a ${formatCurrency(budget)} budget, ${quizState.answers.drivetrain} preference, and ${quizState.answers.vibe.toLowerCase()} priority.`
+        }));
+    }
+
+    async function runPerfectCarQuiz() {
+      document.getElementById('quiz-steps-view').classList.add('hidden');
+      document.getElementById('quiz-results-view').classList.remove('hidden');
+      document.getElementById('quiz-loading').classList.remove('hidden');
+      document.getElementById('quiz-recommendations-container').classList.add('hidden');
+      document.getElementById('quiz-subtitle').textContent = 'Personalized matches based on your answers';
+
+      const { budget, fuel, drivetrain, vibe, body, cabinTech, ownershipCost, mileagePriority } = quizState.answers;
+      const apiKey = '';
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const prompt = `Recommend exactly 4 real, specific used cars available in the US market tailored to a buyer with these exact preferences:
+- Target Budget: $${budget} USD (keep listing prices at or slightly under $${budget})
+- Powertrain preference: ${fuel}
+- Drivetrain preference: ${drivetrain}
+- Top driving priority / vibe: ${vibe}
+- Preferred body style: ${body}
+- Must-have cabin & tech priority: ${cabinTech}
+- Insurance & running-cost sensitivity: ${ownershipCost}
+- Mileage / age priority: ${mileagePriority}
+
+Return a JSON array of 4 cars with realistic used market prices, horsepower, 0-60 mph times, fuel ("EV", "Gas", or "Hybrid"), drivetrain ("AWD", "SH-AWD", "RWD", or "FWD"), typical mileage, and a concise 1-sentence matchReason explaining why it fits their specific answers.`;
+
+      const payload = {
+        contents: [{ parts: [{ text: prompt }] }],
+        tools: [{ google_search: {} }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                year: { type: 'INTEGER' },
+                make: { type: 'STRING' },
+                model: { type: 'STRING' },
+                trim: { type: 'STRING' },
+                price: { type: 'INTEGER' },
+                hp: { type: 'INTEGER' },
+                zeroToSixty: { type: 'NUMBER' },
+                fuel: { type: 'STRING' },
+                drivetrain: { type: 'STRING' },
+                mileage: { type: 'INTEGER' },
+                matchReason: { type: 'STRING' }
+              },
+              required: ['year', 'make', 'model', 'trim', 'price', 'hp', 'zeroToSixty', 'fuel', 'drivetrain', 'mileage', 'matchReason']
+            }
+          }
+        }
+      };
+
+      let results = null;
+      const maxRetries = 2;
+      let delayMs = 1000;
+
+      try {
+        for (let attempt = 0; attempt <= maxRetries; attempt++) {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (response.status === 429 || response.status >= 500) {
+            if (attempt < maxRetries) {
+              await new Promise((r) => setTimeout(r, delayMs));
+              delayMs *= 2;
+              continue;
+            }
+          }
+
+          if (!response.ok) throw new Error('Lookup failed');
+          const data = await response.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (rawText) {
+            const parsed = JSON.parse(rawText);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              results = parsed.slice(0, 4);
+            }
+          }
+          break;
+        }
+      } catch (err) {
+        // Fall back smoothly to local matcher if offline or rate-limited
+      }
+
+      if (!results || results.length === 0) {
+        results = buildFallbackQuizMatches();
+      }
+
+      const validFuels = ['EV', 'Gas', 'Hybrid'];
+      const validDrives = ['AWD', 'SH-AWD', 'RWD', 'FWD'];
+
+      quizState.recommendations = results.map((item) => ({
+        year: Number(item.year) || 2022,
+        make: String(item.make || 'Car').trim(),
+        model: String(item.model || 'Model').trim(),
+        trim: String(item.trim || 'Base').trim(),
+        price: Math.max(1000, Number(item.price) || budget),
+        targetPrice: Math.max(1000, Math.round(((Number(item.price) || budget) * 0.94) / 100) * 100),
+        hp: Math.max(50, Number(item.hp) || 250),
+        zeroToSixty: Math.max(1.5, Number(item.zeroToSixty) || 5.8),
+        fuel: validFuels.includes(item.fuel) ? item.fuel : 'Gas',
+        drivetrain: validDrives.includes(item.drivetrain) ? item.drivetrain : 'AWD',
+        mileage: Math.max(0, Number(item.mileage) || 30000),
+        tag: 'Quiz Match',
+        notes: String(item.matchReason || '').trim()
+      }));
+
+      renderQuizResults();
+    }
+
+    function renderQuizResults() {
+      document.getElementById('quiz-loading').classList.add('hidden');
+      document.getElementById('quiz-recommendations-container').classList.remove('hidden');
+
+      const { budget, fuel, drivetrain, vibe, body } = quizState.answers;
+      document.getElementById('quiz-summary-tags').textContent =
+        `${formatCurrency(budget)} cap · ${fuel} · ${drivetrain} · ${vibe} · ${body}`;
+
+      const listEl = document.getElementById('quiz-results-list');
+      listEl.innerHTML = quizState.recommendations
+        .map(
+          (car, idx) => `
+          <div class="p-3.5 rounded-xl bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex items-center gap-1.5 text-[11px] font-mono text-slate-500">
+                <span class="px-1.5 py-0.2 rounded bg-sky-50 text-sky-700 border border-sky-200 font-semibold">#${idx + 1}</span>
+                <span>${car.year}</span>
+                <span>•</span>
+                <span>${escapeHtml(car.fuel)}</span>
+                <span>•</span>
+                <span>${escapeHtml(car.drivetrain)}</span>
+                <span>•</span>
+                <span>${Number(car.mileage).toLocaleString()} mi</span>
+              </div>
+              <div class="text-sm font-bold text-slate-900">
+                ${escapeHtml(car.make)} ${escapeHtml(car.model)} <span class="font-medium text-slate-600">${escapeHtml(car.trim)}</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(car.notes)}</p>
+            </div>
+
+            <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+              <div class="text-right">
+                <div class="text-sm font-bold font-mono text-slate-900">${formatCurrency(car.price)}</div>
+                <div class="text-[11px] font-mono text-slate-500">${car.hp} hp · ${Number(car.zeroToSixty).toFixed(1)}s</div>
+              </div>
+              <button
+                type="button"
+                data-quiz-add-idx="${idx}"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 transition"
+              >
+                + Add
+              </button>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function toWishlistCar(item) {
+      const today = new Date().toISOString().slice(0, 10);
+      return {
+        id: 'car-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        year: item.year,
+        make: item.make,
+        model: item.model,
+        trim: item.trim,
+        price: item.price,
+        targetPrice: item.targetPrice || null,
+        hp: item.hp,
+        zeroToSixty: item.zeroToSixty,
+        fuel: item.fuel,
+        drivetrain: item.drivetrain,
+        mileage: item.mileage,
+        tag: item.tag || 'Quiz Match',
+        notes: item.notes || '',
+        url: '',
+        priceHistory: [{ date: today, price: item.price, note: 'Recommended by Perfect Car Quiz' }]
+      };
+    }
+
+    function openAccountModal() {
+      updateAccountHeaderUI();
+      const input = document.getElementById('account-handle-input');
+      if (input && activeProfileHandle) {
+        input.value = activeProfileHandle;
+      }
+      const modal = document.getElementById('account-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    // =========================================================================
+    // 8. BUDGET SYNC & EVENT WIRING
+    // =========================================================================
+    function syncBudgetUI(newBudget) {
+      const clamped = Math.max(5000, Math.min(150000, Number(newBudget) || 30000));
+      state.budget = clamped;
+      document.getElementById('budget-input').value = clamped;
+      document.getElementById('budget-slider').value = Math.min(50000, Math.max(15000, clamped));
+
+      document.querySelectorAll('.budget-preset').forEach((btn) => {
+        const val = Number(btn.dataset.budgetPreset);
+        if (val === clamped) {
+          btn.className = 'budget-preset px-2 py-1 rounded-md text-[11px] font-mono bg-sky-50 text-sky-700 border border-sky-200 transition';
+        } else {
+          btn.className = 'budget-preset px-2 py-1 rounded-md text-[11px] font-mono bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition';
+        }
+      });
+
+      saveState();
+      renderCars();
+    }
+
+    function syncOTDUI() {
+      const btn = document.getElementById('toggle-otd');
+      const knob = document.getElementById('toggle-otd-knob');
+      const caption = document.getElementById('otd-caption');
+
+      btn.setAttribute('aria-checked', String(state.includeOTD));
+      if (state.includeOTD) {
+        btn.classList.remove('bg-slate-300');
+        btn.classList.add('bg-sky-600');
+        knob.classList.add('translate-x-4');
+        knob.classList.remove('translate-x-0');
+        caption.textContent = '+6.25% tax & $450 fees';
+        caption.className = 'text-[11px] text-slate-500 mt-1.5 font-mono';
+      } else {
+        btn.classList.add('bg-slate-300');
+        btn.classList.remove('bg-sky-600');
+        knob.classList.remove('translate-x-4');
+        knob.classList.add('translate-x-0');
+        caption.textContent = 'Sticker price only';
+        caption.className = 'text-[11px] text-slate-400 mt-1.5 font-mono';
+      }
+    }
+
+    function initEvents() {
+      document.getElementById('btn-open-add').addEventListener('click', () => openCarModal(null));
+      document.getElementById('btn-open-quiz').addEventListener('click', openQuizModal);
+      document.getElementById('btn-open-account').addEventListener('click', openAccountModal);
+
+      document.getElementById('quiz-options-grid').addEventListener('click', (e) => {
+        const optBtn = e.target.closest('[data-quiz-option-idx]');
+        if (!optBtn) return;
+        const q = QUIZ_QUESTIONS[quizState.stepIndex];
+        const chosen = q.options[Number(optBtn.dataset.quizOptionIdx)];
+        if (chosen) {
+          quizState.answers[q.key] = chosen.value;
+          renderQuizStep();
+        }
+      });
+
+      document.getElementById('btn-quiz-back').addEventListener('click', () => {
+        if (quizState.stepIndex > 0) {
+          quizState.stepIndex -= 1;
+          renderQuizStep();
+        }
+      });
+
+      document.getElementById('btn-quiz-next').addEventListener('click', () => {
+        if (quizState.stepIndex < QUIZ_QUESTIONS.length - 1) {
+          quizState.stepIndex += 1;
+          renderQuizStep();
+        } else {
+          runPerfectCarQuiz();
+        }
+      });
+
+      document.getElementById('btn-quiz-retake').addEventListener('click', () => {
+        quizState.stepIndex = 0;
+        document.getElementById('quiz-results-view').classList.add('hidden');
+        document.getElementById('quiz-steps-view').classList.remove('hidden');
+        document.getElementById('quiz-subtitle').textContent = 'Answer 8 quick questions to build a tailored shortlist';
+        renderQuizStep();
+      });
+
+      document.getElementById('quiz-results-list').addEventListener('click', (e) => {
+        const addBtn = e.target.closest('[data-quiz-add-idx]');
+        if (!addBtn) return;
+        const item = quizState.recommendations[Number(addBtn.dataset.quizAddIdx)];
+        if (!item) return;
+        state.cars.unshift(toWishlistCar(item));
+        saveState();
+        renderCars();
+        addBtn.textContent = 'Added ✓';
+        addBtn.disabled = true;
+        addBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200';
+        showToast(`Added ${item.year} ${item.make} ${item.model} to your wishlist!`, 'success');
+      });
+
+      document.getElementById('btn-quiz-add-all').addEventListener('click', () => {
+        if (quizState.recommendations.length === 0) return;
+        const newCars = quizState.recommendations.map(toWishlistCar);
+        state.cars = [...newCars, ...state.cars];
+        saveState();
+        closeAllModals();
+        renderCars();
+        showToast(`Added all ${newCars.length} quiz recommendations to your wishlist!`, 'success');
+      });
+
+      document.getElementById('btn-quiz-replace-list').addEventListener('click', () => {
+        if (quizState.recommendations.length === 0) return;
+        state.cars = quizState.recommendations.map(toWishlistCar);
+        state.compareIds = [];
+        syncBudgetUI(quizState.answers.budget);
+        closeAllModals();
+        renderCompareBar();
+        renderCars();
+        showToast(`Replaced wishlist with your ${state.cars.length} tailored quiz matches!`, 'success');
+      });
+
+      document.getElementById('account-login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const handleInput = document.getElementById('account-handle-input');
+        const handle = handleInput ? handleInput.value.trim() : '';
+        if (!handle) return;
+        await activateProfile(handle, true);
+        if (!authUser) {
+          showToast(`Saved profile "${handle}" locally (cloud auth offline).`, 'info');
+        }
+      });
+
+      document.getElementById('btn-force-cloud-save').addEventListener('click', async () => {
+        await pushStateToCloud(true);
+      });
+
+      document.getElementById('btn-sign-out').addEventListener('click', () => {
+        signOutProfile();
+      });
+
+      document.getElementById('btn-reset-defaults').addEventListener('click', () => {
+        state.cars = cloneDefaultCars();
+        state.compareIds = [];
+        saveState();
+        renderCompareBar();
+        renderCars();
+        showToast('Wishlist reset to default contenders.');
+      });
+
+      document.querySelectorAll('.close-modal').forEach((btn) => {
+        btn.addEventListener('click', closeAllModals);
+      });
+
+      ['car-modal', 'price-modal', 'compare-modal', 'account-modal', 'quiz-modal'].forEach((modalId) => {
+        const modal = document.getElementById(modalId);
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeAllModals();
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeAllModals();
+      });
+
+      document.getElementById('budget-slider').addEventListener('input', (e) => {
+        syncBudgetUI(e.target.value);
+      });
+
+      document.getElementById('budget-input').addEventListener('change', (e) => {
+        syncBudgetUI(e.target.value);
+      });
+
+      document.querySelectorAll('.budget-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          syncBudgetUI(btn.dataset.budgetPreset);
+        });
+      });
+
+      document.getElementById('toggle-otd').addEventListener('click', () => {
+        state.includeOTD = !state.includeOTD;
+        syncOTDUI();
+        saveState();
+        renderCars();
+      });
+
+      document.getElementById('search-input').addEventListener('input', (e) => {
+        state.search = e.target.value;
+        renderCars();
+      });
+
+      document.querySelectorAll('.fuel-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.fuelFilter = btn.dataset.fuel;
+          document.querySelectorAll('.fuel-btn').forEach((b) => {
+            b.className = 'fuel-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900';
+          });
+          btn.className = 'fuel-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-white';
+          renderCars();
+        });
+      });
+
+      document.getElementById('drivetrain-filter').addEventListener('change', (e) => {
+        state.drivetrainFilter = e.target.value;
+        renderCars();
+      });
+
+      document.getElementById('btn-under-budget-only').addEventListener('click', () => {
+        state.underBudgetOnly = !state.underBudgetOnly;
+        const btn = document.getElementById('btn-under-budget-only');
+        const dot = document.getElementById('under-budget-dot');
+        if (state.underBudgetOnly) {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-50 border border-emerald-200 text-emerald-700 transition flex items-center gap-1.5';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-600';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:border-slate-400 transition flex items-center gap-1.5';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+        }
+        renderCars();
+      });
+
+      document.getElementById('sort-select').addEventListener('change', (e) => {
+        state.sortBy = e.target.value;
+        saveState();
+        renderCars();
+      });
+
+      document.getElementById('btn-clear-filters').addEventListener('click', () => {
+        state.search = '';
+        state.fuelFilter = 'ALL';
+        state.drivetrainFilter = 'ALL';
+        state.underBudgetOnly = false;
+        document.getElementById('search-input').value = '';
+        document.getElementById('drivetrain-filter').value = 'ALL';
+        document.querySelectorAll('.fuel-btn').forEach((b, idx) => {
+          b.className =
+            idx === 0
+              ? 'fuel-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 text-white'
+              : 'fuel-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900';
+        });
+        document.getElementById('btn-under-budget-only').className =
+          'px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:border-slate-400 transition flex items-center gap-1.5';
+        document.getElementById('under-budget-dot').className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+        renderCars();
+      });
+
+      document.getElementById('cars-grid').addEventListener('click', (e) => {
+        const actionBtn = e.target.closest('[data-action]');
+        if (!actionBtn) return;
+        const action = actionBtn.dataset.action;
+        const id = actionBtn.dataset.id;
+
+        if (action === 'toggle-compare') {
+          toggleCompare(id);
+        } else if (action === 'edit') {
+          openCarModal(id);
+        } else if (action === 'delete') {
+          const idx = state.cars.findIndex((c) => c.id === id);
+          if (idx > -1) {
+            const removed = state.cars[idx];
+            state.cars.splice(idx, 1);
+            state.compareIds = state.compareIds.filter((cid) => cid !== id);
+            saveState();
+            renderCompareBar();
+            renderCars();
+            showToast(`Removed ${removed.year} ${removed.make} ${removed.model}`, 'info', removed);
+          }
+        } else if (action === 'open-price') {
+          openPriceModal(id);
+        }
+      });
+
+      document.getElementById('compare-pills').addEventListener('click', (e) => {
+        const removeBtn = e.target.closest('[data-remove-compare]');
+        if (!removeBtn) return;
+        toggleCompare(removeBtn.dataset.removeCompare);
+      });
+
+      document.getElementById('btn-clear-compare').addEventListener('click', () => {
+        state.compareIds = [];
+        saveState();
+        renderCompareBar();
+        renderCars();
+      });
+
+      document.getElementById('btn-open-compare').addEventListener('click', openCompareModal);
+
+      document.getElementById('catalog-search-input').addEventListener('input', (e) => {
+        renderCatalogResults(e.target.value);
+      });
+
+      document.getElementById('catalog-search-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          lookupAnyCarWithAI(e.target.value);
+        }
+      });
+
+      document.getElementById('btn-ai-car-lookup').addEventListener('click', () => {
+        const q = document.getElementById('catalog-search-input').value;
+        lookupAnyCarWithAI(q);
+      });
+
+      document.getElementById('catalog-results').addEventListener('click', (e) => {
+        const fillBtn = e.target.closest('[data-catalog-fill]');
+        if (fillBtn) {
+          const item = currentCatalogMatches[Number(fillBtn.dataset.catalogFill)];
+          if (item) applyCatalogPresetToForm(item);
+          return;
+        }
+
+        const quickAddBtn = e.target.closest('[data-catalog-quick-add]');
+        if (quickAddBtn) {
+          const item = currentCatalogMatches[Number(quickAddBtn.dataset.catalogQuickAdd)];
+          if (item) quickAddCatalogItem(item);
+        }
+      });
+
+      document.getElementById('car-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const existingId = document.getElementById('form-car-id').value;
+        const today = new Date().toISOString().slice(0, 10);
+
+        const carPayload = {
+          year: Number(document.getElementById('form-year').value),
+          make: document.getElementById('form-make').value.trim(),
+          model: document.getElementById('form-model').value.trim(),
+          trim: document.getElementById('form-trim').value.trim(),
+          tag: document.getElementById('form-tag').value.trim(),
+          price: Number(document.getElementById('form-price').value),
+          targetPrice: document.getElementById('form-target-price').value
+            ? Number(document.getElementById('form-target-price').value)
+            : null,
+          hp: Number(document.getElementById('form-hp').value),
+          zeroToSixty: Number(document.getElementById('form-zero60').value),
+          fuel: document.getElementById('form-fuel').value,
+          drivetrain: document.getElementById('form-drivetrain').value,
+          mileage: Number(document.getElementById('form-mileage').value),
+          url: document.getElementById('form-url').value.trim(),
+          notes: document.getElementById('form-notes').value.trim()
+        };
+
+        if (existingId) {
+          const idx = state.cars.findIndex((c) => c.id === existingId);
+          if (idx > -1) {
+            const prev = state.cars[idx];
+            const updatedHistory = Array.isArray(prev.priceHistory) ? [...prev.priceHistory] : [];
+            if (Number(prev.price) !== carPayload.price) {
+              updatedHistory.push({ date: today, price: carPayload.price, note: 'Updated via edit' });
+            }
+            state.cars[idx] = { ...prev, ...carPayload, priceHistory: updatedHistory };
+            showToast(`Updated ${carPayload.year} ${carPayload.make} ${carPayload.model}`, 'success');
+          }
+        } else {
+          const newCar = {
+            id: 'car-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+            ...carPayload,
+            priceHistory: [{ date: today, price: carPayload.price, note: 'Initial listing price' }]
+          };
+          state.cars.unshift(newCar);
+          showToast(`Added ${carPayload.year} ${carPayload.make} ${carPayload.model} to wishlist!`, 'success');
+        }
+
+        saveState();
+        closeAllModals();
+        renderCompareBar();
+        renderCars();
+      });
+
+      document.getElementById('price-log-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const carId = document.getElementById('price-log-car-id').value;
+        const newPrice = Number(document.getElementById('price-log-value').value);
+        const newTarget = document.getElementById('price-log-target').value
+          ? Number(document.getElementById('price-log-target').value)
+          : null;
+        const note = document.getElementById('price-log-note').value.trim() || 'Price check';
+        const today = new Date().toISOString().slice(0, 10);
+
+        const car = state.cars.find((c) => c.id === carId);
+        if (!car) return;
+
+        car.price = newPrice;
+        car.targetPrice = newTarget;
+        car.priceHistory = Array.isArray(car.priceHistory) ? car.priceHistory : [];
+        car.priceHistory.push({ date: today, price: newPrice, note });
+
+        saveState();
+        renderCars();
+        openPriceModal(carId);
+        showToast(`Logged ${formatCurrency(newPrice)} for ${car.model}`, 'success');
+      });
+    }
+
+    // =========================================================================
+    // 9. BOOTSTRAP
+    // =========================================================================
+    loadState();
+    syncOTDUI();
+    document.getElementById('budget-input').value = state.budget;
+    document.getElementById('budget-slider').value = Math.min(50000, Math.max(15000, state.budget));
+    document.getElementById('sort-select').value = state.sortBy;
+    initEvents();
+    renderCompareBar();
+    renderCars();
+    initCloudAuth();
+  </script>
+</body>
+</html>
